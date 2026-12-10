@@ -4,40 +4,13 @@ import { usePortfolio } from '../context/usePortfolio';
 
 export const TestimonialsSection: React.FC = () => {
   const portfolioData = usePortfolio();
-  const testimonials = (portfolioData as any)?.testimonials || [
-    {
-      id: '1',
-      quote: "Bhumika's 3D character performance & body mechanics brought our animated short to life. Her attention to weight and timing is exceptional!",
-      author: 'Sarah Jenkins',
-      role: 'Creative Director',
-      company: 'PixelCraft Studios',
-      rating: 5
-    },
-    {
-      id: '2',
-      quote: 'Incredible Maya & Blender workflow. Delivered complex character rigs and smooth walk cycles with zero revisions!',
-      author: 'Marcus Vance',
-      role: 'Lead Animator',
-      company: 'MotionForge Lab',
-      rating: 5
-    },
-    {
-      id: '3',
-      quote: 'Her creative direction, secondary motion polish, and camera staging made all the difference in our marketing showreel.',
-      author: 'Elena Rostova',
-      role: 'Producer',
-      company: 'AnimaVerse Media',
-      rating: 5
-    },
-    {
-      id: '4',
-      quote: 'Flawless character posing and lighting setup. A highly dependable 3D artist who understands visual storytelling inside out.',
-      author: 'David Chen',
-      role: 'Art Director',
-      company: 'Vanguard FX',
-      rating: 5
-    }
-  ];
+  const testimonials = Array.isArray((portfolioData as any)?.testimonials)
+    ? (portfolioData as any).testimonials
+    : [];
+
+  if (testimonials.length === 0) {
+    return null;
+  }
 
   return (
     <section id="testimonials" className="pt-8 pb-20 md:pt-10 md:pb-28 bg-white text-black relative overflow-hidden border-t-2 border-black">

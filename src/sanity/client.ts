@@ -103,7 +103,7 @@ export async function fetchSanityPortfolioData() {
       email
     }`;
 
-    const testimonialsQuery = `*[_type == "testimonial"]{
+    const testimonialsQuery = `*[_type == "testimonial" && isApproved == true]{
       "id": _id,
       quote,
       author,
@@ -172,7 +172,7 @@ export async function fetchSanityPortfolioData() {
       projects: sanitizedProjects,
       skills: Array.isArray(skills) && skills.length > 0 ? skills.filter((s: any) => s.type !== 'soft') : PORTFOLIO_DATA.skills,
       softSkills: Array.isArray(skills) && skills.length > 0 ? skills.filter((s: any) => s.type === 'soft') : (PORTFOLIO_DATA as any).softSkills,
-      testimonials: Array.isArray(testimonials) && testimonials.length > 0 ? testimonials : (PORTFOLIO_DATA as any).testimonials,
+      testimonials: Array.isArray(testimonials) ? testimonials : [],
     };
   } catch (error) {
     console.warn('Sanity CMS connection warning, using fallback portfolio data:', error);
