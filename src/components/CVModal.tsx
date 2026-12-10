@@ -60,8 +60,9 @@ export const CVModal: React.FC<CVModalProps> = ({ isOpen, onClose }) => {
           <h2 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-black mt-3">
             {name}
           </h2>
-          {role && <p className="text-neutral-700 font-semibold mt-1">{role}</p>}
-          {tagline && <p className="text-neutral-500 text-sm mt-1">{tagline}</p>}
+          {(tagline || role) && (
+            <p className="text-neutral-700 font-semibold mt-1">{tagline || role}</p>
+          )}
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-xs sm:text-sm text-neutral-600 font-mono">
             {location && (

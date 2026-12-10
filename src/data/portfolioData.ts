@@ -36,7 +36,7 @@ export const PORTFOLIO_DATA = {
   personalInfo: {
     name: "Bhumika Pagaria",
     nickname: "Bhumi",
-    role: "Multimedia Designer & Project Coordinator",
+    role: "Multimedia Designer",
     subRole: "Part designer, part coordinator — keeping pixels moving and projects flowing.",
     bio: "Passionate 3D animator and designer holding a Master's degree in 3D Animation from the University of Hertfordshire and a diploma from MAAC. Specializing in character performance, quadruped mechanics, 3D prop modeling, and digital illustrations.",
     location: "London, UK",
