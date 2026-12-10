@@ -48,6 +48,21 @@
   background: #000000;
 }
 
+.cv-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #18181b transparent;
+}
+.cv-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.cv-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cv-scrollbar::-webkit-scrollbar-thumb {
+  background: #18181b;
+  border-radius: 9999px;
+}
+
 /* Custom Typography Utilities */
 .font-display {
   font-family: var(--font-display);

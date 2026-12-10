@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, FileText, Mail, MapPin } from 'lucide-react';
 import { usePortfolio } from '../context/usePortfolio';
 
@@ -17,24 +17,41 @@ export const CVModal: React.FC<CVModalProps> = ({ isOpen, onClose }) => {
   const skills = portfolioData.skills || [];
   const softSkills = (portfolioData as any).softSkills || [];
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto"
+      data-lenis-prevent
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="bg-white text-black rounded-3xl sm:rounded-[2.5rem] border-2 border-black w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-10 relative shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] my-auto box-border"
+        className="bg-white text-black rounded-3xl sm:rounded-[2.5rem] border-2 border-black w-full max-w-3xl max-h-[90vh] overflow-hidden relative shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] my-auto box-border flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
-          className="absolute top-6 right-6 p-2 rounded-full border border-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+          className="absolute top-6 right-7 sm:right-8 z-10 bg-white/95 p-2 rounded-full border border-black hover:bg-black hover:text-white transition-colors cursor-pointer"
           aria-label="Close CV preview"
         >
           <X className="w-5 h-5" />
         </button>
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain cv-scrollbar my-5 sm:my-7 mr-2.5 sm:mr-3.5 pl-6 pr-3.5 sm:pl-10 sm:pr-6.5 py-1 sm:py-3">
 
         <div className="mb-6">
           <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-black bg-neutral-100 text-black">
@@ -138,6 +155,7 @@ export const CVModal: React.FC<CVModalProps> = ({ isOpen, onClose }) => {
             <FileText className="w-4 h-4" />
             <span>View Full CV</span>
           </a>
+        </div>
         </div>
       </div>
     </div>
