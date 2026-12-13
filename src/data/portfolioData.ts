@@ -181,6 +181,13 @@ export const PORTFOLIO_DATA = {
       description: "Personal and client visual art projects spanning line-art character studies, conceptual sketches, and digital paintings.",
       tools: ["Procreate", "Photoshop", "Wacom Intuos"],
       imageUrl: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=800&auto=format&fit=crop&q=80",
+      gallery: [
+        { url: "/illustration-bg.jpeg", alt: "Monochrome Line Study" },
+        { url: "/animation-bg.jpeg", alt: "Character Concept Frame" },
+        { url: "/3d-animation-bg.jpeg", alt: "Lighting & Mood Exploration" },
+        { url: "/3d-modelling-bg.jpeg", alt: "Prop & Silhouette Study" },
+        { url: "/3d-modelling-2-bg.jpeg", alt: "Form & Shading Sketch" }
+      ],
       breakdown: [
         "High-contrast black & white ink line art style.",
         "Color mood studies exploring lighting and atmosphere.",

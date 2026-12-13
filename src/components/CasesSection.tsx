@@ -224,7 +224,7 @@ export const CasesSection: React.FC<CasesSectionProps> = ({ onSelectProject }) =
                   role="button"
                   tabIndex={0}
                   aria-label={`View details for ${currentProject.title}`}
-                  className="relative aspect-[3/4] w-full max-w-xs sm:max-w-sm rounded-3xl overflow-hidden border-2 border-neutral-800 bg-neutral-900 cursor-pointer group transition-all duration-700 ease-out transform-gpu [transform-style:preserve-3d] [transform:rotateY(-12deg)_rotateX(6deg)_rotate(-2deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)_rotate(0deg)_scale(1.06)] shadow-2xl hover:border-neutral-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                  className="relative w-fit max-w-full min-w-[220px] min-h-[180px] rounded-3xl overflow-hidden border-2 border-neutral-800 bg-neutral-900 cursor-pointer group transition-all duration-700 ease-out transform-gpu [transform-style:preserve-3d] [transform:rotateY(-12deg)_rotateX(6deg)_rotate(-2deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)_rotate(0deg)_scale(1.06)] shadow-2xl hover:border-neutral-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                   onClick={() => onSelectProject(currentProject)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -233,13 +233,12 @@ export const CasesSection: React.FC<CasesSectionProps> = ({ onSelectProject }) =
                     }
                   }}
                 >
-                  {/* Poster Image — object-contain so the artwork's own aspect ratio is kept
-                      intact (letterboxed on the card's black background) rather than cropped
-                      to fill the frame. */}
+                  {/* Size the card frame snugly to the artwork's own aspect ratio so landscape,
+                      square, and portrait pieces all fill the card without letterbox bars. */}
                   <img
                     src={currentProject.imageUrl}
                     alt={currentProject.title}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700"
+                    className="block w-auto h-auto max-w-full max-h-[380px] sm:max-h-[440px] object-contain group-hover:scale-105 transition-transform duration-700"
                   />
 
                   {/* Dark Vignette Overlay */}
@@ -255,7 +254,7 @@ export const CasesSection: React.FC<CasesSectionProps> = ({ onSelectProject }) =
                   />
 
                   {/* Poster Overlay Title */}
-                  <div className="absolute bottom-6 left-6 right-6">
+                  <div className="absolute bottom-4 left-5 right-5 sm:bottom-5 sm:left-6 sm:right-6">
                     <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 block mb-1">
                       {currentProject.subtitle}
                     </span>
