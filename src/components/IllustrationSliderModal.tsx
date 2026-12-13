@@ -87,14 +87,13 @@ export const IllustrationSliderModal: React.FC<IllustrationSliderModalProps> = (
 
   const total = items.length;
   const safeActive = ((activeIndex % total) + total) % total;
-  const activeItem = items[safeActive];
 
-  // Let the active artwork dominate the viewport while keeping room at the bottom for the
-  // title, and push the two side cards to the outer edges so they only peek in.
+  // Let the active artwork dominate the viewport and push the two side cards to the outer
+  // edges so they only peek in.
   const isMobile = viewport.width < 640;
   const cardSize = isMobile
-    ? Math.min(viewport.width * 0.84, viewport.height * 0.74, 420)
-    : Math.max(340, Math.min(viewport.width * 0.72, viewport.height * 0.85, 920));
+    ? Math.min(viewport.width * 0.84, viewport.height * 0.78, 420)
+    : Math.max(340, Math.min(viewport.width * 0.72, viewport.height * 0.88, 920));
   const sideScale = 0.68;
   const sideVisualWidth = cardSize * sideScale;
   const peekWidth = isMobile
@@ -256,25 +255,6 @@ export const IllustrationSliderModal: React.FC<IllustrationSliderModalProps> = (
           })}
         </AnimatePresence>
       </motion.div>
-
-      {/* Title Space on the Bottom */}
-      <div
-        className="relative z-30 mt-3 sm:mt-4 text-center px-6 max-w-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <AnimatePresence mode="wait">
-          <motion.h2
-            key={safeActive}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-            className="font-display text-xl sm:text-3xl font-black tracking-tight text-black"
-          >
-            {activeItem.title}
-          </motion.h2>
-        </AnimatePresence>
-      </div>
     </div>
   );
 };
