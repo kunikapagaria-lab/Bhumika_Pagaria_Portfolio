@@ -1,21 +1,39 @@
-import React, { useEffect } from 'react';
-import { X, FileText, Mail, MapPin } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, ExternalLink, FileText, Loader2, X } from 'lucide-react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { usePortfolio } from '../context/usePortfolio';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 interface CVModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-// A quick, one-page summary generated straight from the live profile data (always in sync with
-// Sanity — no separate short-CV file to keep updated). "View Full CV" hands off to the actual
-// resume PDF for anyone who wants the complete version.
+type ViewerStatus = 'loading' | 'ready' | 'iframe' | 'unavailable';
+
+function getDownloadUrl(url: string): string {
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (parsed.hostname.endsWith('sanity.io')) {
+      parsed.searchParams.set('dl', 'Bhumika_Pagaria_CV.pdf');
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to the raw URL if parsing fails.
+  }
+  return url;
+}
+
+// Displays the actual uploaded CV PDF inside a site-themed modal using pdf.js so there's
+// no dark browser PDF chrome, with Download CV and Open CV (new tab) actions below.
 export const CVModal: React.FC<CVModalProps> = ({ isOpen, onClose }) => {
   const portfolioData = usePortfolio();
-  const { name, role, tagline, bio, location, education, tags, socialLinks } = portfolioData.personalInfo as any;
-  const resumeUrl = (portfolioData.personalInfo as any)?.resumeUrl || '/bhumika_pagaria_cv.pdf';
-  const skills = portfolioData.skills || [];
-  const softSkills = (portfolioData as any).softSkills || [];
+  const resumeUrl = (portfolioData.personalInfo as { resumeUrl?: string })?.resumeUrl || '';
+  const pagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const [status, setStatus] = useState<ViewerStatus>('loading');
+  const [pageCount, setPageCount] = useState(0);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -25,13 +43,94 @@ export const CVModal: React.FC<CVModalProps> = ({ isOpen, onClose }) => {
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
     return () => {
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const container = pagesContainerRef.current;
+    if (container) container.innerHTML = '';
+
+    if (!resumeUrl) {
+      setStatus('unavailable');
+      setPageCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    setStatus('loading');
+    setPageCount(0);
+
+    const loadingTask = pdfjsLib.getDocument({ url: resumeUrl });
+
+    loadingTask.promise
+      .then(async (pdf) => {
+        if (cancelled) return;
+        setPageCount(pdf.numPages);
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const renderWidth = 820;
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          if (cancelled) return;
+          const page = await pdf.getPage(pageNum);
+          if (cancelled) return;
+
+          const baseViewport = page.getViewport({ scale: 1 });
+          const scale = (renderWidth / baseViewport.width) * dpr;
+          const viewport = page.getViewport({ scale });
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.className = 'block w-full h-auto rounded-xl border border-black/15 bg-white shadow-sm';
+
+          const ctx = canvas.getContext('2d');
+          if (!ctx) continue;
+
+          await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+          if (cancelled) return;
+
+          pagesContainerRef.current?.appendChild(canvas);
+        }
+
+        if (!cancelled) setStatus('ready');
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const name = (err as { name?: string })?.name;
+        const isInvalidOrMissing =
+          name === 'InvalidPDFException' || name === 'MissingPDFException';
+
+        // If an external URL blocked CORS for pdf.js, fall back to a clean iframe embed;
+        // if no valid PDF exists at all (e.g. missing local fallback), show a friendly notice.
+        if (!isInvalidOrMissing && /^https?:\/\//i.test(resumeUrl)) {
+          setStatus('iframe');
+        } else {
+          setStatus('unavailable');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      loadingTask.destroy();
+    };
+  }, [isOpen, resumeUrl]);
 
   if (!isOpen) return null;
+
+  const downloadUrl = resumeUrl ? getDownloadUrl(resumeUrl) : '';
+  const hasValidActions = status !== 'unavailable' && Boolean(resumeUrl);
 
   return (
     <div
@@ -43,121 +142,87 @@ export const CVModal: React.FC<CVModalProps> = ({ isOpen, onClose }) => {
         className="bg-white text-black rounded-3xl sm:rounded-[2.5rem] border-2 border-black w-full max-w-3xl max-h-[90vh] overflow-hidden relative shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] my-auto box-border flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          className="absolute top-6 right-7 sm:right-8 z-10 bg-white/95 p-2 rounded-full border border-black hover:bg-black hover:text-white transition-colors cursor-pointer"
-          aria-label="Close CV preview"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain cv-scrollbar my-5 sm:my-7 mr-2.5 sm:mr-3.5 pl-6 pr-3.5 sm:pl-10 sm:pr-6.5 py-1 sm:py-3">
-
-        <div className="mb-6">
-          <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-black bg-neutral-100 text-black">
-            quick cv
-          </span>
-          <h2 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-black mt-3">
-            {name}
-          </h2>
-          {(tagline || role) && (
-            <p className="text-neutral-700 font-semibold mt-1">{tagline || role}</p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-xs sm:text-sm text-neutral-600 font-mono">
-            {location && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5" /> {location}
+        {/* Top Modal Bar */}
+        <div className="flex items-center justify-between px-6 sm:px-8 pt-5 pb-4 border-b border-black/10">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-black bg-neutral-100 text-black">
+              cv
+            </span>
+            {status === 'ready' && pageCount > 0 && (
+              <span className="text-xs font-mono text-neutral-500">
+                {pageCount} {pageCount === 1 ? 'page' : 'pages'}
               </span>
-            )}
-            {socialLinks?.email && (
-              <a
-                href={`mailto:${socialLinks.email}`}
-                className="inline-flex items-center gap-1.5 hover:text-black transition-colors"
-              >
-                <Mail className="w-3.5 h-3.5" /> {socialLinks.email}
-              </a>
-            )}
-            {socialLinks?.linkedin && (
-              <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors underline underline-offset-2">
-                LinkedIn
-              </a>
-            )}
-            {socialLinks?.vimeo && (
-              <a href={socialLinks.vimeo} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors underline underline-offset-2">
-                Vimeo
-              </a>
-            )}
-            {socialLinks?.behance && (
-              <a href={socialLinks.behance} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors underline underline-offset-2">
-                Behance
-              </a>
             )}
           </div>
-        </div>
 
-        {bio && (
-          <p className="text-neutral-800 text-sm sm:text-base leading-relaxed mb-6 pb-6 border-b border-neutral-200">
-            {bio}
-          </p>
-        )}
-
-        <div className="grid sm:grid-cols-2 gap-8">
-          {education && education.length > 0 && (
-            <div>
-              <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-400 mb-2">Education</h4>
-              <ul className="space-y-1.5 text-sm font-semibold text-black">
-                {education.map((edu: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 mt-1.5 rounded-full bg-black flex-shrink-0" />
-                    <span>{edu}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {skills.length > 0 && (
-            <div>
-              <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-400 mb-2">Skills & Toolkit</h4>
-              <div className="flex flex-wrap gap-2">
-                {skills.map((s: any) => (
-                  <span key={s.name} className="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-neutral-200/80 text-neutral-700">
-                    {s.name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {(softSkills.length > 0 || (tags && tags.length > 0)) && (
-          <div className="mt-6 pt-6 border-t border-neutral-200 flex flex-wrap gap-2.5">
-            {softSkills.map((s: any) => (
-              <span key={s.name} className="px-3.5 py-1.5 rounded-full text-xs font-bold border-2 border-black bg-white text-black">
-                {s.name}
-              </span>
-            ))}
-            {tags?.map((tag: string) => (
-              <span key={tag} className="px-3.5 py-1.5 rounded-full text-xs font-bold border-2 border-black bg-neutral-100 text-black">
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-8 pt-6 border-t border-black/15 flex justify-center">
-          <a
-            href={resumeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-pill btn-pill-dark py-3.5 px-7 text-sm inline-flex items-center gap-2"
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-full border border-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+            aria-label="Close CV preview"
           >
-            <FileText className="w-4 h-4" />
-            <span>View Full CV</span>
-          </a>
+            <X className="w-5 h-5" />
+          </button>
         </div>
+
+        {/* Scrollable PDF Preview Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain cv-scrollbar my-3 mr-2.5 sm:mr-3.5 pl-4 pr-2 sm:pl-6 sm:pr-3 py-1">
+          {status === 'loading' && (
+            <div className="flex flex-col items-center justify-center py-24 text-neutral-500 gap-3">
+              <Loader2 className="w-6 h-6 animate-spin text-black" />
+              <span className="text-xs font-mono uppercase tracking-wider">Loading CV...</span>
+            </div>
+          )}
+
+          {status === 'unavailable' && (
+            <div className="flex flex-col items-center justify-center text-center py-20 px-6 rounded-2xl border-2 border-dashed border-black/20 bg-neutral-50">
+              <FileText className="w-8 h-8 text-neutral-400 mb-3" />
+              <p className="font-display font-bold text-lg text-black">CV PDF not loaded</p>
+              <p className="text-sm text-neutral-600 mt-1 max-w-md">
+                Upload your CV PDF in Sanity Studio under <strong>About Me &amp; Social Links → Resume / CV PDF Document</strong> and make sure localhost is connected to Sanity.
+              </p>
+            </div>
+          )}
+
+          {status === 'iframe' && resumeUrl && (
+            <iframe
+              src={`${resumeUrl}#toolbar=0&navpanes=0&view=FitH`}
+              title="Curriculum Vitae"
+              className="w-full h-[64vh] rounded-2xl border border-black/15 bg-white"
+            />
+          )}
+
+          <div
+            ref={pagesContainerRef}
+            className={`space-y-4 rounded-2xl bg-neutral-100/80 p-3 sm:p-4 border border-black/10 ${
+              status === 'ready' ? 'block' : 'hidden'
+            }`}
+          />
         </div>
+
+        {/* Bottom Action Buttons */}
+        {hasValidActions && (
+          <div className="px-6 sm:px-8 py-4 border-t border-black/15 bg-white flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <a
+              href={downloadUrl}
+              download="Bhumika_Pagaria_CV.pdf"
+              className="btn-pill btn-pill-dark py-3 px-6 text-sm inline-flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download CV</span>
+            </a>
+
+            <a
+              href={resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-pill btn-pill-light py-3 px-6 text-sm inline-flex items-center gap-2"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Open CV</span>
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );
