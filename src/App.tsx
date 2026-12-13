@@ -84,7 +84,11 @@ export function App() {
       const hash = window.location.hash;
       const serviceId = getServiceIdFromHash(hash);
       const projectId = getProjectIdFromHash(hash);
-      setActiveService(serviceId ? portfolioData.services.find((s) => s.id === serviceId) || null : null);
+      setActiveService(
+        serviceId
+          ? portfolioData.services.find((s) => s.id === serviceId || s.categoryTag === serviceId) || null
+          : null
+      );
       setActiveProject(projectId ? portfolioData.projects.find((p) => p.id === projectId) || null : null);
     };
 
